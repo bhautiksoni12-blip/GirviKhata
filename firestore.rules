@@ -1,0 +1,216 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidShopProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 80 &&
+             (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 60)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 160)) &&
+             (data.defaultInterestRate is number && data.defaultInterestRate >= 0 && data.defaultInterestRate <= 50) &&
+             data.defaultInterestType in ['SIMPLE_MONTHLY', 'COMPOUND_YEARLY', 'DAILY_PRORATA'] &&
+             (data.goldRate24kPerGram is number && data.goldRate24kPerGram >= 0 && data.goldRate24kPerGram <= 200000) &&
+             (data.silverRatePerGram is number && data.silverRatePerGram >= 0 && data.silverRatePerGram <= 50000) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGirviLoan(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.khataNumber is string && data.khataNumber.size() >= 1 && data.khataNumber.size() <= 32 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+             (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 20)) &&
+             (!('customerAddress' in data) || (data.customerAddress is string && data.customerAddress.size() <= 160)) &&
+             (!('customerIdNote' in data) || (data.customerIdNote is string && data.customerIdNote.size() <= 60)) &&
+             data.metalCategory in ['GOLD', 'SILVER', 'MIXED', 'OTHER'] &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 15 && data.items[0] is map &&
+             (data.totalNetWeightGrams is number && data.totalNetWeightGrams >= 0 && data.totalNetWeightGrams <= 100000) &&
+             (data.totalFineWeightGrams is number && data.totalFineWeightGrams >= 0 && data.totalFineWeightGrams <= 100000) &&
+             (data.estimatedCollateralValue is number && data.estimatedCollateralValue >= 0 && data.estimatedCollateralValue <= 1000000000) &&
+             (data.principalAmount is number && data.principalAmount > 0 && data.principalAmount <= 1000000000) &&
+             (data.topUpAmount is number && data.topUpAmount >= 0 && data.topUpAmount <= 1000000000) &&
+             (data.interestRateMonthly is number && data.interestRateMonthly >= 0 && data.interestRateMonthly <= 50) &&
+             data.interestType in ['SIMPLE_MONTHLY', 'COMPOUND_YEARLY', 'DAILY_PRORATA'] &&
+             data.roundingRule in ['EXACT_DAYS', 'HALF_MONTH', 'FULL_MONTH'] &&
+             (data.pledgeDateMillis is int && data.pledgeDateMillis > 0) &&
+             (data.dueDateMillis is int && data.dueDateMillis >= data.pledgeDateMillis) &&
+             (data.releasedDateMillis is int && data.releasedDateMillis >= 0) &&
+             (data.totalPaidAmount is number && data.totalPaidAmount >= 0 && data.totalPaidAmount <= 1000000000) &&
+             (data.interestPaidAmount is number && data.interestPaidAmount >= 0 && data.interestPaidAmount <= 1000000000) &&
+             (data.principalPaidAmount is number && data.principalPaidAmount >= 0 && data.principalPaidAmount <= 1000000000) &&
+             (data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 1000000000) &&
+             data.status in ['ACTIVE', 'RELEASED'] &&
+             (!('lockerNumber' in data) || (data.lockerNumber is string && data.lockerNumber.size() <= 40)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGirviTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.loanId is string && data.loanId.size() >= 1 && data.loanId.size() <= 128 &&
+             data.txType in ['DISBURSEMENT', 'PAYMENT_INTEREST', 'PAYMENT_PRINCIPAL', 'PAYMENT_MIXED', 'TOP_UP', 'SETTLEMENT'] &&
+             (data.amount is number && data.amount >= 0 && data.amount <= 1000000000) &&
+             (data.interestComponent is number && data.interestComponent >= 0 && data.interestComponent <= 1000000000) &&
+             (data.principalComponent is number && data.principalComponent >= 0 && data.principalComponent <= 1000000000) &&
+             (data.discountComponent is number && data.discountComponent >= 0 && data.discountComponent <= 1000000000) &&
+             data.paymentMode in ['CASH', 'UPI', 'BANK'] &&
+             (data.txDateMillis is int && data.txDateMillis > 0) &&
+             (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- COLLECTION RULES ---
+    match /users/{userId}/settings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(settingId);
+
+      allow create: if isOwner(userId) &&
+                       settingId == 'profile' &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'shopName', 'defaultInterestRate', 'defaultInterestType',
+                         'goldRate24kPerGram', 'silverRatePerGram', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'shopName', 'ownerName', 'phone', 'address',
+                         'defaultInterestRate', 'defaultInterestType', 'goldRate24kPerGram',
+                         'silverRatePerGram', 'updatedAt'
+                       ]) &&
+                       isValidShopProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       settingId == 'profile' &&
+                       isValidShopProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'shopName', 'ownerName', 'phone', 'address',
+                         'defaultInterestRate', 'defaultInterestType', 'goldRate24kPerGram',
+                         'silverRatePerGram', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+
+    match /users/{userId}/loans/{loanId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(loanId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(loanId) &&
+                       incoming().userId == userId &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().keys().hasAll([
+                         'userId', 'khataNumber', 'customerName', 'metalCategory', 'items',
+                         'totalNetWeightGrams', 'totalFineWeightGrams', 'estimatedCollateralValue',
+                         'principalAmount', 'topUpAmount', 'interestRateMonthly', 'interestType',
+                         'roundingRule', 'pledgeDateMillis', 'dueDateMillis', 'releasedDateMillis',
+                         'totalPaidAmount', 'interestPaidAmount', 'principalPaidAmount',
+                         'discountAmount', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'khataNumber', 'customerName', 'customerPhone',
+                         'customerAddress', 'customerIdNote', 'metalCategory', 'items',
+                         'totalNetWeightGrams', 'totalFineWeightGrams', 'estimatedCollateralValue',
+                         'principalAmount', 'topUpAmount', 'interestRateMonthly', 'interestType',
+                         'roundingRule', 'pledgeDateMillis', 'dueDateMillis', 'releasedDateMillis',
+                         'totalPaidAmount', 'interestPaidAmount', 'principalPaidAmount',
+                         'discountAmount', 'status', 'lockerNumber', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidGirviLoan(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(loanId) &&
+                       isValidGirviLoan(incoming()) &&
+                       existing().status == 'ACTIVE' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Edit loan or collateral details while active
+                         (
+                           incoming().status == 'ACTIVE' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'khataNumber', 'customerName', 'customerPhone', 'customerAddress',
+                             'customerIdNote', 'metalCategory', 'items', 'totalNetWeightGrams',
+                             'totalFineWeightGrams', 'estimatedCollateralValue', 'principalAmount',
+                             'interestRateMonthly', 'interestType', 'roundingRule',
+                             'pledgeDateMillis', 'dueDateMillis', 'lockerNumber', 'notes', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 2: Record partial payment or top-up while active
+                         (
+                           incoming().status == 'ACTIVE' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'principalAmount', 'topUpAmount', 'totalPaidAmount',
+                             'interestPaidAmount', 'principalPaidAmount', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 3: Settle and release Girvi (terminal state transition)
+                         (
+                           incoming().status == 'RELEASED' &&
+                           incoming().releasedDateMillis > 0 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'releasedDateMillis', 'totalPaidAmount',
+                             'interestPaidAmount', 'principalPaidAmount', 'discountAmount', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(loanId);
+
+      match /transactions/{txId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(loanId) && isValidId(txId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(loanId) &&
+                         isValidId(txId) &&
+                         incoming().userId == userId &&
+                         incoming().loanId == loanId &&
+                         incoming().keys().hasAll([
+                           'userId', 'loanId', 'txType', 'amount', 'interestComponent',
+                           'principalComponent', 'discountComponent', 'paymentMode',
+                           'txDateMillis', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'loanId', 'txType', 'amount', 'interestComponent',
+                           'principalComponent', 'discountComponent', 'paymentMode',
+                           'txDateMillis', 'remarks', 'createdAt'
+                         ]) &&
+                         isValidGirviTransaction(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/loans/$(loanId));
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(loanId) && isValidId(txId);
+      }
+    }
+  }
+}

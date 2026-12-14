@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Jeweller shop settings, default Girvi interest rules, and live reference gold/silver rates.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Name of the jewellery/girvi shop."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Shop owner name."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Shop contact phone number."
+        },
+        "address": {
+          "type": "string",
+          "description": "Shop street/city address."
+        },
+        "defaultInterestRate": {
+          "type": "number",
+          "description": "Default monthly interest percentage rate (e.g. 2.0 for 2% per month)."
+        },
+        "defaultInterestType": {
+          "type": "string",
+          "enum": ["SIMPLE_MONTHLY", "COMPOUND_YEARLY", "DAILY_PRORATA"],
+          "description": "Default interest calculation method."
+        },
+        "goldRate24kPerGram": {
+          "type": "number",
+          "description": "Reference 24K gold rate per gram in INR."
+        },
+        "silverRatePerGram": {
+          "type": "number",
+          "description": "Reference pure silver rate per gram in INR."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "shopName",
+        "defaultInterestRate",
+        "defaultInterestType",
+        "goldRate24kPerGram",
+        "silverRatePerGram",
+        "updatedAt"
+      ]
+    },
+    "GirviLoan": {
+      "title": "GirviLoan",
+      "description": "Pledged gold/silver Girvi mortgage account with customer details, collateral items, and loan balances.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "khataNumber": {
+          "type": "string",
+          "description": "Unique khata or receipt folio number."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Borrower full name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Borrower phone number."
+        },
+        "customerAddress": {
+          "type": "string",
+          "description": "Borrower village or address."
+        },
+        "customerIdNote": {
+          "type": "string",
+          "description": "Optional ID reference note or care-of name."
+        },
+        "metalCategory": {
+          "type": "string",
+          "enum": ["GOLD", "SILVER", "MIXED", "OTHER"],
+          "description": "Primary collateral metal category."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list (1..15) of pledged jewellery item maps."
+        },
+        "totalNetWeightGrams": {
+          "type": "number",
+          "description": "Sum of net weights across pledged items in grams."
+        },
+        "totalFineWeightGrams": {
+          "type": "number",
+          "description": "Sum of fine pure metal weights across pledged items in grams."
+        },
+        "estimatedCollateralValue": {
+          "type": "number",
+          "description": "Estimated collateral market value in INR."
+        },
+        "principalAmount": {
+          "type": "number",
+          "description": "Current principal loan amount including top-ups in INR."
+        },
+        "topUpAmount": {
+          "type": "number",
+          "description": "Cumulative additional principal top-up amount in INR."
+        },
+        "interestRateMonthly": {
+          "type": "number",
+          "description": "Monthly interest percentage rate."
+        },
+        "interestType": {
+          "type": "string",
+          "enum": ["SIMPLE_MONTHLY", "COMPOUND_YEARLY", "DAILY_PRORATA"],
+          "description": "Interest calculation formula."
+        },
+        "roundingRule": {
+          "type": "string",
+          "enum": ["EXACT_DAYS", "HALF_MONTH", "FULL_MONTH"],
+          "description": "Interest duration rounding rule."
+        },
+        "pledgeDateMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds of pledge date."
+        },
+        "dueDateMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds of expected due date."
+        },
+        "releasedDateMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds when released (0 if active)."
+        },
+        "totalPaidAmount": {
+          "type": "number",
+          "description": "Total amount received from customer."
+        },
+        "interestPaidAmount": {
+          "type": "number",
+          "description": "Portion of payments allocated toward interest."
+        },
+        "principalPaidAmount": {
+          "type": "number",
+          "description": "Portion of payments allocated toward principal."
+        },
+        "discountAmount": {
+          "type": "number",
+          "description": "Interest or settlement discount given at release."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "RELEASED"],
+          "description": "Current loan lifecycle state."
+        },
+        "lockerNumber": {
+          "type": "string",
+          "description": "Vault packet or locker identifier."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional ledger remarks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp at creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "khataNumber",
+        "customerName",
+        "metalCategory",
+        "items",
+        "totalNetWeightGrams",
+        "totalFineWeightGrams",
+        "estimatedCollateralValue",
+        "principalAmount",
+        "topUpAmount",
+        "interestRateMonthly",
+        "interestType",
+        "roundingRule",
+        "pledgeDateMillis",
+        "dueDateMillis",
+        "releasedDateMillis",
+        "totalPaidAmount",
+        "interestPaidAmount",
+        "principalPaidAmount",
+        "discountAmount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GirviTransaction": {
+      "title": "GirviTransaction",
+      "description": "Immutable ledger entry for loan disbursement, interest/principal payment, top-up, or final settlement.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "loanId": {
+          "type": "string",
+          "description": "Parent GirviLoan document ID."
+        },
+        "txType": {
+          "type": "string",
+          "enum": ["DISBURSEMENT", "PAYMENT_INTEREST", "PAYMENT_PRINCIPAL", "PAYMENT_MIXED", "TOP_UP", "SETTLEMENT"],
+          "description": "Type of ledger transaction."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Total transaction cash/bank amount in INR."
+        },
+        "interestComponent": {
+          "type": "number",
+          "description": "Interest component of the transaction in INR."
+        },
+        "principalComponent": {
+          "type": "number",
+          "description": "Principal component of the transaction in INR."
+        },
+        "discountComponent": {
+          "type": "number",
+          "description": "Discount granted during settlement in INR."
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["CASH", "UPI", "BANK"],
+          "description": "Payment channel."
+        },
+        "txDateMillis": {
+          "type": "integer",
+          "description": "Transaction date in epoch milliseconds."
+        },
+        "remarks": {
+          "type": "string",
+          "description": "Optional receipt or ledger note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp at creation via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "loanId",
+        "txType",
+        "amount",
+        "interestComponent",
+        "principalComponent",
+        "discountComponent",
+        "paymentMode",
+        "txDateMillis",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/ShopProfile"
+      },
+      "description": "Shop profile and reference metal rates owned by the signed-in jeweller."
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": {
+        "$ref": "#/entities/GirviLoan"
+      },
+      "description": "Girvi mortgage accounts belonging to the signed-in user."
+    },
+    "/users/{userId}/loans/{loanId}/transactions/{txId}": {
+      "schema": {
+        "$ref": "#/entities/GirviTransaction"
+      },
+      "description": "Immutable payment, top-up, and settlement ledger entries for a Girvi loan."
+    }
+  }
+}

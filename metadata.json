@@ -1,0 +1,6 @@
+{
+  "name": "GirviKhata",
+  "description": "Smart Girvi, Gold & Silver Mortgage Ledger with automatic interest calculation, pledge tracking, partial payments, and digital receipts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
